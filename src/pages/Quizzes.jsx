@@ -1,103 +1,96 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./Quizzes.css";
 
 function Quizzes() {
+  const navigate = useNavigate();
+
   const [search, setSearch] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("All");
+  const [quizzes, setQuizzes] = useState([]);
+  const [completed, setCompleted] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const quizzes = [
-    {
-      id: 1,
-      title: "HTML & CSS Fundamentals",
-      subject: "Web Programming",
-      questions: 10,
-      duration: 15,
-      difficulty: "Easy",
-      icon: "🌐",
-      color: "purple",
-      status: "Available",
-    },
-    {
-      id: 2,
-      title: "JavaScript Basics",
-      subject: "Web Programming",
-      questions: 15,
-      duration: 20,
-      difficulty: "Medium",
-      icon: "💻",
-      color: "blue",
-      status: "Available",
-    },
-    {
-      id: 3,
-      title: "Computer Architecture",
-      subject: "Computer Science",
-      questions: 12,
-      duration: 20,
-      difficulty: "Medium",
-      icon: "🖥️",
-      color: "pink",
-      status: "Available",
-    },
-    {
-      id: 4,
-      title: "SQL Fundamentals",
-      subject: "Database Systems",
-      questions: 10,
-      duration: 15,
-      difficulty: "Easy",
-      icon: "🗄️",
-      color: "orange",
-      status: "Available",
-    },
-    {
-      id: 5,
-      title: "Flutter Basics",
-      subject: "Mobile Applications",
-      questions: 15,
-      duration: 25,
-      difficulty: "Hard",
-      icon: "📱",
-      color: "green",
-      status: "Available",
-    },
-    {
-      id: 6,
-      title: "Introduction to Machine Learning",
-      subject: "Machine Learning",
-      questions: 10,
-      duration: 15,
-      difficulty: "Medium",
-      icon: "🤖",
-      color: "purple",
-      status: "Available",
-    },
-  ];
+  useEffect(() => {
+    const fetchQuizzes = async () => {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+
+        const headers = {
+          Authorization: `Bearer ${token}`,
+        };
+
+        const [quizResponse, progressResponse] = await Promise.all([
+          fetch("project1-production-0f66f625.up.railway.app/api/quizzes", { headers }),
+          fetch("project1-production-0f66f625.up.railway.app/api/results/progress", { headers }),
+        ]);
+
+        const quizData = await quizResponse.json();
+        const progressData = await progressResponse.json();
+
+        if (!quizResponse.ok) {
+          throw new Error(quizData.message || "Failed to load quizzes.");
+        }
+
+        if (!progressResponse.ok) {
+          throw new Error(
+            progressData.message || "Failed to load quiz progress."
+          );
+        }
+
+        setQuizzes(quizData);
+        setCompleted(progressData.completed || 0);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchQuizzes();
+  }, [navigate]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    navigate("/login");
+  };
 
   const subjects = [
     "All",
-    "Web Programming",
-    "Computer Science",
-    "Database Systems",
-    "Mobile Applications",
-    "Machine Learning",
+    ...new Set(quizzes.map((quiz) => quiz.subject || "General")),
   ];
 
   const filteredQuizzes = quizzes.filter((quiz) => {
     const matchesSearch =
       quiz.title.toLowerCase().includes(search.toLowerCase()) ||
-      quiz.subject.toLowerCase().includes(search.toLowerCase());
+      (quiz.subject || "").toLowerCase().includes(search.toLowerCase());
 
     const matchesSubject =
-      selectedSubject === "All" || quiz.subject === selectedSubject;
+      selectedSubject === "All" ||
+      (quiz.subject || "General") === selectedSubject;
 
     return matchesSearch && matchesSubject;
   });
 
+  const available = quizzes.length;
+
   return (
     <div className="quizzes-page">
-      {/* Sidebar */}
       <aside className="quizzes-sidebar">
         <Link to="/" className="quizzes-logo">
           Quizzy<span>.</span>
@@ -122,22 +115,23 @@ function Quizzes() {
             <span>▤</span> Flashcards
           </Link>
 
-
           <Link to="/progress" className="quizzes-nav-link">
             <span>▥</span> My Progress
           </Link>
         </nav>
 
         <div className="quizzes-sidebar-bottom">
-          <Link to="/login" className="quizzes-nav-link logout-link">
+          <button
+            type="button"
+            className="quizzes-nav-link logout-link"
+            onClick={handleLogout}
+          >
             <span>↪</span> Log Out
-          </Link>
+          </button>
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="quizzes-main">
-        {/* Header */}
         <header className="quizzes-header">
           <div>
             <p className="quizzes-eyebrow">TEST YOUR KNOWLEDGE</p>
@@ -152,7 +146,6 @@ function Quizzes() {
           </Link>
         </header>
 
-        {/* Statistics */}
         <section className="quizzes-stats">
           <div className="quiz-stat-card">
             <span className="quiz-stat-icon purple">📝</span>
@@ -165,7 +158,7 @@ function Quizzes() {
           <div className="quiz-stat-card">
             <span className="quiz-stat-icon green">✓</span>
             <div>
-              <h3>0</h3>
+              <h3>{completed}</h3>
               <p>Completed</p>
             </div>
           </div>
@@ -173,13 +166,12 @@ function Quizzes() {
           <div className="quiz-stat-card">
             <span className="quiz-stat-icon orange">⏳</span>
             <div>
-              <h3>{quizzes.length}</h3>
+              <h3>{available}</h3>
               <p>Available</p>
             </div>
           </div>
         </section>
 
-        {/* Search and Filter */}
         <section className="quizzes-controls">
           <div className="quizzes-search">
             <span>⌕</span>
@@ -203,7 +195,6 @@ function Quizzes() {
           </select>
         </section>
 
-        {/* Quiz List */}
         <section className="quizzes-list-section">
           <div className="quizzes-list-heading">
             <div>
@@ -212,37 +203,53 @@ function Quizzes() {
             </div>
           </div>
 
-          {filteredQuizzes.length > 0 ? (
+          {loading ? (
+            <div className="quizzes-empty">
+              <h3>Loading quizzes...</h3>
+              <p>Please wait while we load your quizzes.</p>
+            </div>
+          ) : error ? (
+            <div className="quizzes-empty">
+              <span>⚠️</span>
+              <h3>Unable to load quizzes</h3>
+              <p>{error}</p>
+            </div>
+          ) : filteredQuizzes.length > 0 ? (
             <div className="quizzes-grid">
               {filteredQuizzes.map((quiz) => (
                 <article className="quiz-card" key={quiz.id}>
                   <div className="quiz-card-top">
-                    <div className={`quiz-card-icon ${quiz.color}`}>
-                      {quiz.icon}
+                    <div className={`quiz-card-icon ${quiz.color || "purple"}`}>
+                      {quiz.icon || "📝"}
                     </div>
 
                     <span
-                      className={`difficulty ${quiz.difficulty.toLowerCase()}`}
+                      className={`difficulty ${(quiz.difficulty || "Easy").toLowerCase()}`}
                     >
-                      {quiz.difficulty}
+                      {quiz.difficulty || "Easy"}
                     </span>
                   </div>
 
-                  <span className="quiz-subject">{quiz.subject}</span>
+                  <span className="quiz-subject">
+                    {quiz.subject || "General"}
+                  </span>
 
                   <h3>{quiz.title}</h3>
 
                   <div className="quiz-information">
-                    <span>❓ {quiz.questions} Questions</span>
-                    <span>⏱ {quiz.duration} Minutes</span>
+                    <span>❓ {quiz.questions || 0} Questions</span>
+                    <span>⏱ {quiz.duration || 0} Minutes</span>
                   </div>
 
                   <div className="quiz-card-bottom">
                     <span className="quiz-status">
-                      <span></span> {quiz.status}
+                      <span></span> Available
                     </span>
 
-                    <Link to={`/quiz/${quiz.id}`} className="start-quiz-btn">
+                    <Link
+                      to={`/quiz/${quiz.id}`}
+                      className="start-quiz-btn"
+                    >
                       Start Quiz →
                     </Link>
                   </div>
@@ -268,7 +275,7 @@ function Quizzes() {
         </section>
 
         <footer className="quizzes-footer">
-          © 2026 Quizzy. Study Smarter, Not Harder.
+          ©️ 2026 Quizzy. Study Smarter, Not Harder.
         </footer>
       </main>
     </div>
