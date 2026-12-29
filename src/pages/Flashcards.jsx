@@ -32,8 +32,8 @@ function Flashcards() {
         };
 
         const [cardsResponse, subjectsResponse] = await Promise.all([
-          fetch("http://localhost:5000/api/flashcards", { headers }),
-          fetch("http://localhost:5000/api/subjects", { headers }),
+          fetch("project1-production-0f66f625.up.railway.app/api/flashcards", { headers }),
+          fetch("project1-production-0f66f625.up.railway.app/api/subjects", { headers }),
         ]);
 
         const cardsData = await cardsResponse.json();
