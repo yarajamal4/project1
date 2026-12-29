@@ -52,8 +52,8 @@ function Dashboard() {
 
         const [subjectsResponse, progressResponse] =
           await Promise.all([
-            fetch("http://localhost:5000/api/subjects", { headers }),
-            fetch("http://localhost:5000/api/results/progress", { headers }),
+            fetch("project1-production-0f66f625.up.railway.app/api/subjects", { headers }),
+            fetch("project1-production-0f66f625.up.railway.app/api/results/progress", { headers }),
           ]);
 
         const subjectsData = await subjectsResponse.json();
