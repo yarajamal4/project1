@@ -44,7 +44,7 @@ function Register() {
     try {
       setLoading(true);
       const response = await fetch(
-        "http://localhost:5000/api/auth/register",
+        "project1-production-0f66f625.up.railway.app/api/auth/register",
         {
           method: "POST",
           headers: {
