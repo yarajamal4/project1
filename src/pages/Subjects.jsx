@@ -1,81 +1,98 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./Subjects.css";
 
 function Subjects() {
+  const navigate = useNavigate();
+
+  const [subjects, setSubjects] = useState([]);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const subjects = [
-    {
-      id: 1,
-      name: "Web Programming",
-      category: "Programming",
-      description: "Learn HTML, CSS, JavaScript and React.",
-      quizzes: 8,
-      flashcards: 24,
-      progress: 75,
-      icon: "💻",
-      color: "purple",
-    },
-    {
-      id: 2,
-      name: "Computer Science",
-      category: "Computer Science",
-      description: "Explore programming concepts and problem solving.",
-      quizzes: 6,
-      flashcards: 18,
-      progress: 60,
-      icon: "🖥️",
-      color: "blue",
-    },
-    {
-      id: 3,
-      name: "Database Systems",
-      category: "Database",
-      description: "Study SQL, database design and normalization.",
-      quizzes: 5,
-      flashcards: 20,
-      progress: 45,
-      icon: "🗄️",
-      color: "pink",
-    },
-    {
-      id: 4,
-      name: "Mobile Applications",
-      category: "Programming",
-      description: "Explore mobile app development and interfaces.",
-      quizzes: 7,
-      flashcards: 16,
-      progress: 30,
-      icon: "📱",
-      color: "orange",
-    },
-    {
-      id: 5,
-      name: "Machine Learning",
-      category: "Computer Science",
-      description: "Discover data, models and machine learning basics.",
-      quizzes: 4,
-      flashcards: 12,
-      progress: 20,
-      icon: "🤖",
-      color: "green",
-    },
+  // Fetch subjects from backend
+  useEffect(() => {
+    const fetchSubjects = async () => {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await fetch(
+          "http://localhost:5000/api/subjects",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load subjects.");
+        }
+
+        setSubjects(data);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSubjects();
+  }, [navigate]);
+
+  // Logout
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    navigate("/login");
+  };
+
+  // Get categories dynamically
+  const filters = [
+    "All",
+    ...new Set(subjects.map((subject) => subject.category || "General")),
   ];
 
-  const filters = ["All", "Programming", "Computer Science", "Database"];
-
+  // Search and filter subjects
   const filteredSubjects = subjects.filter((subject) => {
     const matchesSearch = subject.name
       .toLowerCase()
       .includes(search.toLowerCase());
 
     const matchesFilter =
-      activeFilter === "All" || subject.category === activeFilter;
+      activeFilter === "All" ||
+      (subject.category || "General") === activeFilter;
 
     return matchesSearch && matchesFilter;
   });
+
+  // Calculate summary
+  const totalQuizzes = subjects.reduce(
+    (total, subject) => total + Number(subject.quizzes || 0),
+    0
+  );
+
+  const totalFlashcards = subjects.reduce(
+    (total, subject) => total + Number(subject.flashcards || 0),
+    0
+  );
 
   return (
     <div className="subjects-page">
@@ -110,9 +127,13 @@ function Subjects() {
         </nav>
 
         <div className="subjects-sidebar-bottom">
-          <Link to="/login" className="subjects-nav-link logout-link">
+          <button
+            type="button"
+            className="subjects-nav-link logout-link"
+            onClick={handleLogout}
+          >
             <span>↪</span> Log Out
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -146,12 +167,7 @@ function Subjects() {
           <div>
             <span className="summary-icon">📝</span>
             <div>
-              <h3>
-                {subjects.reduce(
-                  (total, subject) => total + subject.quizzes,
-                  0,
-                )}
-              </h3>
+              <h3>{totalQuizzes}</h3>
               <p>Available Quizzes</p>
             </div>
           </div>
@@ -159,12 +175,7 @@ function Subjects() {
           <div>
             <span className="summary-icon">▤</span>
             <div>
-              <h3>
-                {subjects.reduce(
-                  (total, subject) => total + subject.flashcards,
-                  0,
-                )}
-              </h3>
+              <h3>{totalFlashcards}</h3>
               <p>Flashcards</p>
             </div>
           </div>
@@ -206,35 +217,55 @@ function Subjects() {
             </div>
           </div>
 
-          {filteredSubjects.length > 0 ? (
+          {loading ? (
+            <div className="subjects-empty">
+              <h3>Loading subjects...</h3>
+              <p>Please wait while we load your learning materials.</p>
+            </div>
+          ) : error ? (
+            <div className="subjects-empty">
+              <span>⚠️</span>
+              <h3>Unable to load subjects</h3>
+              <p>{error}</p>
+            </div>
+          ) : filteredSubjects.length > 0 ? (
             <div className="subjects-cards-grid">
               {filteredSubjects.map((subject) => (
                 <article className="subject-item-card" key={subject.id}>
                   <div className="subject-item-top">
-                    <div className={`subject-item-icon ${subject.color}`}>
-                      {subject.icon}
+                    <div
+                      className={`subject-item-icon ${subject.color || "purple"}`}
+                    >
+                      {subject.icon || "📘"}
                     </div>
 
-                    <span className="subject-category">{subject.category}</span>
+                    <span className="subject-category">
+                      {subject.category || "General"}
+                    </span>
                   </div>
 
                   <h3>{subject.name}</h3>
-                  <p className="subject-description">{subject.description}</p>
+
+                  <p className="subject-description">
+                    {subject.description}
+                  </p>
 
                   <div className="subject-resources">
-                    <span>📝 {subject.quizzes} Quizzes</span>
-                    <span>▤ {subject.flashcards} Flashcards</span>
+                    <span>📝 {subject.quizzes || 0} Quizzes</span>
+                    <span>▤ {subject.flashcards || 0} Flashcards</span>
                   </div>
 
                   <div className="subject-progress-heading">
                     <span>Learning Progress</span>
-                    <strong>{subject.progress}%</strong>
+                    <strong>{subject.progress || 0}%</strong>
                   </div>
 
                   <div className="subject-progress-track">
                     <div
-                      className={`subject-progress-fill ${subject.color}`}
-                      style={{ width: `${subject.progress}%` }}
+                      className={`subject-progress-fill ${subject.color || "purple"}`}
+                      style={{
+                        width: `${subject.progress || 0}%`,
+                      }}
                     ></div>
                   </div>
 
@@ -252,6 +283,7 @@ function Subjects() {
               <span>🔍</span>
               <h3>No subjects found</h3>
               <p>Try another search or choose a different category.</p>
+
               <button
                 onClick={() => {
                   setSearch("");
@@ -265,7 +297,7 @@ function Subjects() {
         </section>
 
         <footer className="subjects-footer">
-          © 2026 Quizzy. Study Smarter, Not Harder.
+          ©️ 2026 Quizzy. Study Smarter, Not Harder.
         </footer>
       </main>
     </div>

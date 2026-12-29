@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "./Login.css";
-import { useNavigate } from "react-router-dom";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -9,23 +8,63 @@ function Login() {
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
   const navigate = useNavigate();
-  const handleLogin = (e) => {
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    console.log("login button clicked");
-    console.log("Email:", email);
-    console.log("Password:", password);
+    setMessage("");
+
     if (!email || !password) {
-      alert("Please enter both email and password.");
+      setMessage("Please enter both email and password.");
       return;
     }
-    navigate("/dashboard");
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed.");
+      }
+
+      if (rememberMe) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+      } else {
+        sessionStorage.setItem("token", data.token);
+        sessionStorage.setItem("user", JSON.stringify(data.user));
+      }
+
+      navigate("/dashboard");
+
+    } catch (error) {
+      setMessage(error.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="login-page">
       <div className="login-container">
-        {/* Left Side */}
+
         <div className="login-welcome">
           <Link to="/" className="login-logo">
             Quizzy<span>.</span>
@@ -56,7 +95,6 @@ function Login() {
           </div>
         </div>
 
-        {/* Right Side */}
         <div className="login-form-side">
           <Link to="/" className="back-home">
             ← Back to Home
@@ -127,12 +165,16 @@ function Login() {
                 </button>
               </div>
 
-              <button type="submit" className="login-submit">
-                Login
+              <button
+                type="submit"
+                className="login-submit"
+                disabled={loading}
+              >
+                {loading ? "Logging in..." : "Login"}
               </button>
 
               {message && (
-                <p className="login-message" role="status">
+                <p className="login-message" role="alert">
                   {message}
                 </p>
               )}
@@ -148,6 +190,7 @@ function Login() {
             </div>
           </div>
         </div>
+
       </div>
     </div>
   );

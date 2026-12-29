@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./QuizResults.css";
 
@@ -6,21 +6,78 @@ function QuizResults() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const result = location.state;
+  const attemptId = location.state?.attemptId;
 
-  if (!result) {
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchResult = async () => {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      if (!attemptId) {
+        setError("No quiz result found. Please complete a quiz first.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `http://localhost:5000/api/results/${attemptId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load results.");
+        }
+
+        setResult(data);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchResult();
+  }, [attemptId, navigate]);
+
+  if (loading) {
+    return (
+      <div className="result-not-found">
+        <h2>Loading Results...</h2>
+        <p>Please wait while we calculate your result.</p>
+      </div>
+    );
+  }
+
+  if (error || !result) {
     return (
       <div className="result-not-found">
         <h2>No Quiz Results Found</h2>
-        <p>Please complete a quiz first.</p>
+        <p>{error || "Please complete a quiz first."}</p>
         <Link to="/quizzes">Back to Quizzes</Link>
       </div>
     );
   }
 
-  const { quizTitle, subject, score, total } = result;
-
-  const percentage = Math.round((score / total) * 100);
+  const score = Number(result.score);
+  const total = Number(result.total_questions);
+  const percentage = Number(result.percentage);
   const incorrect = total - score;
 
   let message = "Keep practicing! You can do better.";
@@ -34,16 +91,7 @@ function QuizResults() {
   }
 
   const handleTryAgain = () => {
-    const quizId = {
-      "HTML & CSS Fundamentals": 1,
-      "JavaScript Basics": 2,
-      "Computer Architecture": 3,
-      "SQL Fundamentals": 4,
-      "Flutter Basics": 5,
-      "Introduction to Machine Learning": 6,
-    };
-
-    navigate(`/quiz/${quizId[quizTitle]}`);
+    navigate(`/quiz/${result.quiz_id}`);
   };
 
   return (
@@ -64,7 +112,7 @@ function QuizResults() {
         <span className="results-label">QUIZ COMPLETED</span>
 
         <h1>Quiz Results</h1>
-        <p className="results-subtitle">{quizTitle}</p>
+        <p className="results-subtitle">{result.title}</p>
 
         <section className="score-card">
           <p>Your Final Score</p>
@@ -77,6 +125,7 @@ function QuizResults() {
           </div>
 
           <h2>{message}</h2>
+
           <p className="score-description">
             You answered {score} out of {total} questions correctly.
           </p>
@@ -112,7 +161,9 @@ function QuizResults() {
           </Link>
         </div>
 
-        <p className="results-footer">Keep learning, keep growing!</p>
+        <p className="results-footer">
+          Keep learning, keep growing!
+        </p>
       </main>
     </div>
   );

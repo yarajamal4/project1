@@ -1,62 +1,106 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./Dashboard.css";
 
 function Dashboard() {
-  const subjects = [
-    {
-      id: 1,
-      name: "Web Programming",
-      description: "HTML, CSS, JavaScript and React",
-      progress: 75,
-      color: "purple",
-      icon: "💻",
-    },
-    {
-      id: 2,
-      name: "Computer Science",
-      description: "Programming and problem solving",
-      progress: 60,
-      color: "blue",
-      icon: "🖥️",
-    },
-    {
-      id: 3,
-      name: "Database Systems",
-      description: "SQL and database concepts",
-      progress: 45,
-      color: "pink",
-      icon: "🗄️",
-    },
-  ];
+  const navigate = useNavigate();
 
-  const activities = [
-    {
-      id: 1,
-      title: "Completed a Web Programming quiz",
-      time: "Today",
-      icon: "✓",
-      color: "green",
-    },
-    {
-      id: 2,
-      title: "Reviewed Database flashcards",
-      time: "Yesterday",
-      icon: "▤",
-      color: "purple",
-    },
-    {
-      id: 3,
-      title: "Studied Computer Science",
-      time: "2 days ago",
-      icon: "📚",
-      color: "blue",
-    },
-  ];
+  const storedUser =
+    localStorage.getItem("user") || sessionStorage.getItem("user");
+
+  let user = null;
+
+  try {
+    user = storedUser ? JSON.parse(storedUser) : null;
+  } catch {
+    user = null;
+  }
+
+  const firstName = user?.firstName || "Student";
+  const avatar = firstName.charAt(0).toUpperCase();
+
+  const [subjects, setSubjects] = useState([]);
+  const [progress, setProgress] = useState({
+    completed: 0,
+    attempts: 0,
+    average: 0,
+    best: 0,
+    history: [],
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
+
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+
+        const headers = {
+          Authorization: `Bearer ${token}`,
+        };
+
+        const [subjectsResponse, progressResponse] =
+          await Promise.all([
+            fetch("http://localhost:5000/api/subjects", { headers }),
+            fetch("http://localhost:5000/api/results/progress", { headers }),
+          ]);
+
+        const subjectsData = await subjectsResponse.json();
+        const progressData = await progressResponse.json();
+
+        if (!subjectsResponse.ok) {
+          throw new Error(
+            subjectsData.message || "Failed to load subjects."
+          );
+        }
+
+        if (!progressResponse.ok) {
+          throw new Error(
+            progressData.message || "Failed to load progress."
+          );
+        }
+
+        setSubjects(subjectsData);
+        setProgress(progressData);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboard();
+  }, [navigate]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    navigate("/login");
+  };
+
+  const totalQuizzes = subjects.reduce(
+    (total, subject) => total + Number(subject.quizzes || 0),
+    0
+  );
+
+  const activities = progress.history.slice(0, 5);
 
   return (
     <div className="dashboard-container">
-      {/* Sidebar */}
       <aside className="dashboard-sidebar">
         <Link to="/" className="dashboard-logo">
           Quizzy<span>.</span>
@@ -94,15 +138,17 @@ function Dashboard() {
             <Link to="/contact">Contact Us</Link>
           </div>
 
-          <Link to="/login" className="sidebar-link logout-link">
+          <button
+            type="button"
+            className="sidebar-link logout-link"
+            onClick={handleLogout}
+          >
             <span>↪</span> Log Out
-          </Link>
+          </button>
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="dashboard-main">
-        {/* Top Bar */}
         <header className="dashboard-topbar">
           <div>
             <p className="dashboard-date">STUDENT WORKSPACE</p>
@@ -110,23 +156,25 @@ function Dashboard() {
           </div>
 
           <div className="dashboard-user">
-            <div className="user-avatar">S</div>
+            <div className="user-avatar">{avatar}</div>
             <div>
-              <h4>Student</h4>
+              <h4>{firstName}</h4>
               <p>Welcome back!</p>
             </div>
           </div>
         </header>
 
-        {/* Welcome Section */}
         <section className="welcome-section">
           <div className="welcome-text">
             <p className="welcome-small">LET'S KEEP LEARNING</p>
-            <h1>Welcome back, Student! 👋</h1>
+
+            <h1>Welcome back, {firstName}! 👋</h1>
+
             <p>
-              Keep up the great work. Every small step brings you closer to your
-              learning goals.
+              Keep up the great work. Every small step brings you closer to
+              your learning goals.
             </p>
+
             <Link to="/subjects" className="welcome-btn">
               Continue Learning <span>→</span>
             </Link>
@@ -139,106 +187,139 @@ function Dashboard() {
           </div>
         </section>
 
-        {/* Statistics */}
-        <section className="dashboard-stats">
-          <div className="stat-card">
-            <div className="stat-icon purple-icon">📝</div>
-            <div>
-              <p>Total Quizzes</p>
-              <h2>24</h2>
-              <span>Quizzes completed</span>
-            </div>
+        {loading ? (
+          <div className="activity-card">
+            <p>Loading your dashboard...</p>
           </div>
-
-          <div className="stat-card">
-            <div className="stat-icon green-icon">🎯</div>
-            <div>
-              <p>Average Score</p>
-              <h2>86%</h2>
-              <span>Great performance!</span>
-            </div>
+        ) : error ? (
+          <div className="activity-card">
+            <p>Unable to load dashboard: {error}</p>
           </div>
+        ) : (
+          <>
+            <section className="dashboard-stats">
+              <div className="stat-card">
+                <div className="stat-icon purple-icon">📝</div>
+                <div>
+                  <p>Total Quizzes</p>
+                  <h2>{totalQuizzes}</h2>
+                  <span>{progress.completed} completed</span>
+                </div>
+              </div>
 
-          <div className="stat-card">
-            <div className="stat-icon orange-icon">⏱</div>
-            <div>
-              <p>Study Hours</p>
-              <h2>18.5</h2>
-              <span>Hours this month</span>
-            </div>
-          </div>
-        </section>
+              <div className="stat-card">
+                <div className="stat-icon green-icon">🎯</div>
+                <div>
+                  <p>Average Score</p>
+                  <h2>{progress.average}%</h2>
+                  <span>Best score: {progress.best}%</span>
+                </div>
+              </div>
 
-        {/* Subjects */}
-        <section className="dashboard-section">
-          <div className="section-heading">
-            <div>
-              <p className="section-subtitle">YOUR LEARNING SPACE</p>
-              <h2>Continue Learning</h2>
-            </div>
+              <div className="stat-card">
+                <div className="stat-icon orange-icon">⏱</div>
+                <div>
+                  <p>Quiz Attempts</p>
+                  <h2>{progress.attempts}</h2>
+                  <span>Total attempts</span>
+                </div>
+              </div>
+            </section>
 
-            <Link to="/subjects" className="view-all">
-              View All →
-            </Link>
-          </div>
-
-          <div className="subjects-grid">
-            {subjects.map((subject) => (
-              <div className="learning-card" key={subject.id}>
-                <div className="subject-card-top">
-                  <div className={`subject-icon ${subject.color}`}>
-                    {subject.icon}
-                  </div>
-                  <span className="subject-percentage">
-                    {subject.progress}%
-                  </span>
+            <section className="dashboard-section">
+              <div className="section-heading">
+                <div>
+                  <p className="section-subtitle">YOUR LEARNING SPACE</p>
+                  <h2>Continue Learning</h2>
                 </div>
 
-                <h3>{subject.name}</h3>
-                <p>{subject.description}</p>
-
-                <div className="progress-track">
-                  <div
-                    className={`progress-fill ${subject.color}`}
-                    style={{ width: `${subject.progress}%` }}
-                  ></div>
-                </div>
-
-                <Link to={`/subjects/${subject.id}`} className="subject-link">
-                  Open Subject →
+                <Link to="/subjects" className="view-all">
+                  View All →
                 </Link>
               </div>
-            ))}
-          </div>
-        </section>
 
-        {/* Recent Activity */}
-        <section className="dashboard-section activity-section">
-          <div className="section-heading">
-            <div>
-              <p className="section-subtitle">YOUR LATEST UPDATES</p>
-              <h2>Recent Activity</h2>
-            </div>
-          </div>
+              {subjects.length > 0 ? (
+                <div className="subjects-grid">
+                  {subjects.slice(0, 3).map((subject) => (
+                    <div className="learning-card" key={subject.id}>
+                      <div className="subject-card-top">
+                        <div
+                          className={`subject-icon ${subject.color || "purple"}`}
+                        >
+                          {subject.icon || "📚"}
+                        </div>
 
-          <div className="activity-card">
-            {activities.map((activity) => (
-              <div className="activity-item" key={activity.id}>
-                <div className={`activity-icon ${activity.color}`}>
-                  {activity.icon}
+                        <span className="subject-percentage">
+                          {subject.progress || 0}%
+                        </span>
+                      </div>
+
+                      <h3>{subject.name}</h3>
+                      <p>{subject.description || subject.category}</p>
+
+                      <div className="progress-track">
+                        <div
+                          className={`progress-fill ${subject.color || "purple"}`}
+                          style={{
+                            width: `${subject.progress || 0}%`,
+                          }}
+                        ></div>
+                      </div>
+
+                      <Link
+                        to={`/subjects/${subject.id}`}
+                        className="subject-link"
+                      >
+                        Open Subject →
+                      </Link>
+                    </div>
+                  ))}
                 </div>
+              ) : (
+                <div className="activity-card">
+                  <p>No subjects available yet.</p>
+                </div>
+              )}
+            </section>
 
-                <div className="activity-info">
-                  <h4>{activity.title}</h4>
-                  <p>{activity.time}</p>
+            <section className="dashboard-section activity-section">
+              <div className="section-heading">
+                <div>
+                  <p className="section-subtitle">YOUR LATEST UPDATES</p>
+                  <h2>Recent Activity</h2>
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
+
+              <div className="activity-card">
+                {activities.length > 0 ? (
+                  activities.map((activity) => (
+                    <div className="activity-item" key={activity.id}>
+                      <div className="activity-icon green">✓</div>
+
+                      <div className="activity-info">
+                        <h4>Completed {activity.title}</h4>
+                        <p>
+                          {activity.subject} · Score: {activity.percentage}%
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="activity-item">
+                    <div className="activity-icon purple">📚</div>
+                    <div className="activity-info">
+                      <h4>No recent activity</h4>
+                      <p>Complete your first quiz to see your activity here.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          </>
+        )}
 
         <footer className="dashboard-footer">
-          <p>© 2026 Quizzy. Study Smarter, Not Harder.</p>
+          <p>©️ 2026 Quizzy. Study Smarter, Not Harder.</p>
         </footer>
       </main>
     </div>
