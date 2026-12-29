@@ -31,7 +31,7 @@ function QuizResults() {
 
       try {
         const response = await fetch(
-          `http://localhost:5000/api/results/${attemptId}`,
+          `project1-production-0f66f625.up.railway.app/api/results/${attemptId}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
