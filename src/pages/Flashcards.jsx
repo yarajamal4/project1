@@ -1,66 +1,95 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./Flashcards.css";
 
 function Flashcards() {
+  const navigate = useNavigate();
+
   const [flippedCards, setFlippedCards] = useState({});
   const [selectedSubject, setSelectedSubject] = useState("All");
+  const [flashcards, setFlashcards] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const flashcards = [
-    {
-      id: 1,
-      subject: "Web Programming",
-      question: "What does HTML stand for?",
-      answer: "HyperText Markup Language.",
-    },
-    {
-      id: 2,
-      subject: "Web Programming",
-      question: "What is CSS used for?",
-      answer: "CSS is used to style and design web pages.",
-    },
-    {
-      id: 3,
-      subject: "Computer Science",
-      question: "What is an Algorithm?",
-      answer: "A step-by-step procedure used to solve a problem.",
-    },
-    {
-      id: 4,
-      subject: "Database Systems",
-      question: "What is a Primary Key?",
-      answer: "A field that uniquely identifies each record in a table.",
-    },
-    {
-      id: 5,
-      subject: "Mobile Applications",
-      question: "What is Flutter?",
-      answer: "A framework used to build cross-platform applications.",
-    },
-    {
-      id: 6,
-      subject: "Machine Learning",
-      question: "What is Machine Learning?",
-      answer: "A field of AI that allows computers to learn from data.",
-    },
-  ];
+  useEffect(() => {
+    const fetchFlashcards = async () => {
+      const token =
+        localStorage.getItem("token") ||
+        sessionStorage.getItem("token");
 
-  const filteredCards =
-    selectedSubject === "All"
-      ? flashcards
-      : flashcards.filter((card) => card.subject === selectedSubject);
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+
+        const headers = {
+          Authorization: `Bearer ${token}`,
+        };
+
+        const [cardsResponse, subjectsResponse] = await Promise.all([
+          fetch("http://localhost:5000/api/flashcards", { headers }),
+          fetch("http://localhost:5000/api/subjects", { headers }),
+        ]);
+
+        const cardsData = await cardsResponse.json();
+        const subjectsData = await subjectsResponse.json();
+
+        if (!cardsResponse.ok) {
+          throw new Error(
+            cardsData.message || "Failed to load flashcards."
+          );
+        }
+
+        if (!subjectsResponse.ok) {
+          throw new Error(
+            subjectsData.message || "Failed to load subjects."
+          );
+        }
+
+        setFlashcards(cardsData);
+        setSubjects(subjectsData);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFlashcards();
+  }, [navigate]);
 
   const handleSubjectChange = (e) => {
     setSelectedSubject(e.target.value);
     setFlippedCards({});
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+
+    navigate("/login");
+  };
+
+  const filteredCards =
+    selectedSubject === "All"
+      ? flashcards
+      : flashcards.filter(
+          (card) => card.subject === selectedSubject
+        );
+
   return (
     <div className="flashcards-page">
       <aside className="flashcards-sidebar">
-        <h2 className="sidebar-logo">
+        <Link to="/" className="sidebar-logo">
           Quizzy<span>.</span>
-        </h2>
+        </Link>
 
         <nav className="sidebar-menu">
           <Link to="/dashboard">Dashboard</Link>
@@ -72,9 +101,13 @@ function Flashcards() {
           <Link to="/progress">Progress</Link>
         </nav>
 
-        <Link to="/" className="sidebar-logout">
+        <button
+          type="button"
+          className="sidebar-logout"
+          onClick={handleLogout}
+        >
           Log Out
-        </Link>
+        </button>
       </aside>
 
       <main className="flashcards-main">
@@ -96,7 +129,7 @@ function Flashcards() {
           </div>
 
           <div>
-            <h3>6</h3>
+            <h3>{subjects.length}</h3>
             <p>Available Subjects</p>
           </div>
 
@@ -107,62 +140,70 @@ function Flashcards() {
         </section>
 
         <div className="study-header">
-  <div>
-    <h2>Choose a Flashcard</h2>
-    <p>Select any card to reveal its answer.</p>
-  </div>
+          <div>
+            <h2>Choose a Flashcard</h2>
+            <p>Select any card to reveal its answer.</p>
+          </div>
 
-  <select
-    value={selectedSubject}
-    onChange={handleSubjectChange}
-  >
-    <option value="All">All Subjects</option>
-    <option value="Web Programming">Web Programming</option>
-    <option value="Computer Science">Computer Science</option>
-    <option value="Database Systems">Database Systems</option>
-    <option value="Mobile Applications">Mobile Applications</option>
-    <option value="Machine Learning">Machine Learning</option>
-  </select>
-</div>
+          <select
+            value={selectedSubject}
+            onChange={handleSubjectChange}
+          >
+            <option value="All">All Subjects</option>
 
-<div className="flashcards-grid">
-  {filteredCards.length > 0 ? (
-    filteredCards.map((card) => (
-      <div
-        className={`flashcard-item ${
-          flippedCards[card.id] ? "flipped" : ""
-        }`}
-        key={card.id}
-        onClick={() =>
-          setFlippedCards((prev) => ({
-            ...prev,
-            [card.id]: !prev[card.id],
-          }))
-        }
-      >
-        <span className="flashcard-label">
-          {flippedCards[card.id] ? "ANSWER" : "QUESTION"}
-        </span>
+            {subjects.map((subject) => (
+              <option key={subject.id} value={subject.name}>
+                {subject.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <h3>
-          {flippedCards[card.id]
-            ? card.answer
-            : card.question}
-        </h3>
+        {loading ? (
+          <p className="no-flashcards">Loading flashcards...</p>
+        ) : error ? (
+          <p className="no-flashcards">{error}</p>
+        ) : (
+          <div className="flashcards-grid">
+            {filteredCards.length > 0 ? (
+              filteredCards.map((card) => (
+                <div
+                  className={`flashcard-item ${
+                    flippedCards[card.id] ? "flipped" : ""
+                  }`}
+                  key={card.id}
+                  onClick={() =>
+                    setFlippedCards((prev) => ({
+                      ...prev,
+                      [card.id]: !prev[card.id],
+                    }))
+                  }
+                >
+                  <span className="flashcard-label">
+                    {flippedCards[card.id] ? "ANSWER" : "QUESTION"}
+                  </span>
 
-        <p>
-          Click to {flippedCards[card.id]
-            ? "see question"
-            : "reveal answer"}
-        </p>
-      </div>
-    ))
-  ) : (
-    <p className="no-flashcards">
-      No flashcards available.
-    </p>
-  )}
-</div>
+                  <h3>
+                    {flippedCards[card.id]
+                      ? card.answer
+                      : card.question}
+                  </h3>
+
+                  <p>
+                    Click to{" "}
+                    {flippedCards[card.id]
+                      ? "see question"
+                      : "reveal answer"}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <p className="no-flashcards">
+                No flashcards available.
+              </p>
+            )}
+          </div>
+        )}
       </main>
     </div>
   );
