@@ -15,4 +15,8 @@ app.use((err, req, res, next) => {
   if (status === 500) console.error(err);
   res.status(status).json({ message: status === 409 && err.code ? "Cannot delete: students already have results for it." : status === 500 ? "Server error" : err.message });
 });
-app.listen(process.env.PORT || 5000, () => console.log("Quizzy API running"));
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Quizzy API running on port ${PORT}`);
+});
