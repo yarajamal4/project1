@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./Flashcards.css";
+import Sidebar from "../components/Sidebar";
 
 function Flashcards() {
   const navigate = useNavigate();
@@ -67,16 +68,6 @@ function Flashcards() {
     setSelectedSubject(e.target.value);
     setFlippedCards({});
   };
-
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    sessionStorage.removeItem("token");
-    sessionStorage.removeItem("user");
-
-    navigate("/login");
-  };
-
   const filteredCards =
     selectedSubject === "All"
       ? flashcards
@@ -86,29 +77,7 @@ function Flashcards() {
 
   return (
     <div className="flashcards-page">
-      <aside className="flashcards-sidebar">
-        <Link to="/" className="sidebar-logo">
-          Quizzy<span>.</span>
-        </Link>
-
-        <nav className="sidebar-menu">
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/subjects">My Subjects</Link>
-          <Link to="/quizzes">Quizzes</Link>
-          <Link to="/flashcards" className="active">
-            Flashcards
-          </Link>
-          <Link to="/progress">Progress</Link>
-        </nav>
-
-        <button
-          type="button"
-          className="sidebar-logout"
-          onClick={handleLogout}
-        >
-          Log Out
-        </button>
-      </aside>
+   <Sidebar />  
 
       <main className="flashcards-main">
         <header className="flashcards-header">
