@@ -1,91 +1,55 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import Sidebar from "../components/Sidebar";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./Progress.css";
 
 function Progress() {
-  const subjects = [
-    {
-      id: 1,
-      name: "Web Programming",
-      progress: 85,
-      completed: 17,
-      total: 20,
-    },
-    {
-      id: 2,
-      name: "Computer Science",
-      progress: 70,
-      completed: 14,
-      total: 20,
-    },
-    {
-      id: 3,
-      name: "Database Systems",
-      progress: 60,
-      completed: 12,
-      total: 20,
-    },
-    {
-      id: 4,
-      name: "Mobile Applications",
-      progress: 90,
-      completed: 18,
-      total: 20,
-    },
-    {
-      id: 5,
-      name: "Machine Learning",
-      progress: 45,
-      completed: 9,
-      total: 20,
-    },
-  ];
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
 
-  const activities = [
-    {
-      id: 1,
-      title: "HTML & CSS Fundamentals",
-      subject: "Web Programming",
-      score: "90%",
-      date: "Nov 14, 2026",
-    },
-    {
-      id: 2,
-      title: "Database Fundamentals",
-      subject: "Database Systems",
-      score: "85%",
-      date: "Nov 12, 2026",
-    },
-    {
-      id: 3,
-      title: "Flutter Basics",
-      subject: "Mobile Applications",
-      score: "95%",
-      date: "Nov 10, 2026",
-    },
-  ];
+  useEffect(() => {
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    fetch(
+      "https://project1-production-0f66f625.up.railway.app/api/results/progress",
+      { headers: { Authorization: `Bearer ${token}` } }
+    )
+      .then(async (response) => {
+        const body = await response.json();
+        if (response.status === 401) return navigate("/login");
+        if (!response.ok) throw new Error(body.message);
+        setData(body);
+      })
+      .catch((err) => setError(err.message || "Failed to load progress."));
+  }, [navigate]);
+
+  if (error || !data) {
+    return (
+      <div className="progress-page">
+        <Sidebar />
+        <main className="progress-main">
+          <p>{error || "Loading..."}</p>
+          <Link to="/dashboard">Back to Dashboard</Link>
+        </main>
+      </div>
+    );
+  }
+
+  const { subjects, history } = data;
+  const total = subjects.reduce((sum, s) => sum + Number(s.quizzes), 0);
+  const overall = total ? Math.round((data.completed / total) * 100) : 0;
+  const studied = subjects.filter((s) => Number(s.completed) > 0).length;
 
   return (
     <div className="progress-page">
-      <aside className="progress-sidebar">
-        <h2 className="sidebar-logo">
-          Quizzy<span>.</span>
-        </h2>
-
-        <nav className="sidebar-menu">
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/subjects">My Subjects</Link>
-          <Link to="/quizzes">Quizzes</Link>
-          <Link to="/flashcards">Flashcards</Link>
-          <Link to="/progress" className="active">
-            Progress
-          </Link>
-        </nav>
-
-        <Link to="/" className="sidebar-logout">
-          Log Out
-        </Link>
-      </aside>
+      <Sidebar />
 
       <main className="progress-main">
         <header className="progress-header">
@@ -102,25 +66,25 @@ function Progress() {
         <section className="progress-stats">
           <div className="progress-stat-card">
             <div className="stat-icon">📝</div>
-            <h2>24</h2>
+            <h2>{data.completed}</h2>
             <p>Quizzes Completed</p>
           </div>
 
           <div className="progress-stat-card">
             <div className="stat-icon">🎯</div>
-            <h2>86%</h2>
+            <h2>{data.average}%</h2>
             <p>Average Score</p>
           </div>
 
           <div className="progress-stat-card">
-            <div className="stat-icon">⏱️</div>
-            <h2>18.5</h2>
-            <p>Study Hours</p>
+            <div className="stat-icon">🏆</div>
+            <h2>{data.best}%</h2>
+            <p>Best Score</p>
           </div>
 
           <div className="progress-stat-card">
             <div className="stat-icon">📚</div>
-            <h2>5</h2>
+            <h2>{studied}</h2>
             <p>Subjects Studied</p>
           </div>
         </section>
@@ -132,11 +96,14 @@ function Progress() {
               <p>Your learning progress across all subjects.</p>
             </div>
 
-            <span className="overall-percentage">72%</span>
+            <span className="overall-percentage">{overall}%</span>
           </div>
 
           <div className="overall-progress-track">
-            <div className="overall-progress-fill"></div>
+            <div
+              className="overall-progress-fill"
+              style={{ width: `${overall}%` }}
+            ></div>
           </div>
 
           <p className="overall-note">
@@ -169,8 +136,7 @@ function Progress() {
                 </div>
 
                 <p>
-                  {subject.completed} of {subject.total} learning activities
-                  completed
+                  {subject.completed} of {subject.quizzes} quizzes completed
                 </p>
               </div>
             ))}
@@ -199,14 +165,19 @@ function Progress() {
               </thead>
 
               <tbody>
-                {activities.map((activity) => (
-                  <tr key={activity.id}>
-                    <td>{activity.title}</td>
-                    <td>{activity.subject}</td>
+                {history.length === 0 && (
+                  <tr>
+                    <td colSpan="4">No quiz results yet.</td>
+                  </tr>
+                )}
+                {history.slice(0, 10).map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.title}</td>
+                    <td>{item.subject}</td>
                     <td>
-                      <span className="score-badge">{activity.score}</span>
+                      <span className="score-badge">{item.percentage}%</span>
                     </td>
-                    <td>{activity.date}</td>
+                    <td>{new Date(item.attempt_date).toLocaleDateString()}</td>
                   </tr>
                 ))}
               </tbody>
