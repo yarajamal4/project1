@@ -25,7 +25,7 @@ function Login() {
       setLoading(true);
 
       const response = await fetch(
-        "project1-production-0f66f625.up.railway.app/api/auth/login",
+        "https://project1-production-0f66f625.up.railway.app/api/auth/login",
         {
           method: "POST",
           headers: {

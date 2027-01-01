@@ -32,8 +32,8 @@ function Quizzes() {
         };
 
         const [quizResponse, progressResponse] = await Promise.all([
-          fetch("project1-production-0f66f625.up.railway.app/api/quizzes", { headers }),
-          fetch("project1-production-0f66f625.up.railway.app/api/results/progress", { headers }),
+          fetch("https://project1-production-0f66f625.up.railway.app/api/quizzes", { headers }),
+          fetch("https://project1-production-0f66f625.up.railway.app/api/results/progress", { headers }),
         ]);
 
         const quizData = await quizResponse.json();

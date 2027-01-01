@@ -31,7 +31,7 @@ function QuizResults() {
 
       try {
         const response = await fetch(
-          `project1-production-0f66f625.up.railway.app/api/results/${attemptId}`,
+          `https://project1-production-0f66f625.up.railway.app/api/results/${attemptId}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -150,7 +150,34 @@ function QuizResults() {
             <p>Total Questions</p>
           </div>
         </section>
-
+         <section>
+  <h2>Review Your Mistakes</h2>
+  {result.answers.every((a) => a.is_correct) && (
+    <p>All answers are correct!</p>
+  )}
+  {result.answers
+    .filter((a) => !a.is_correct)
+    .map((a) => (
+      <div
+        key={a.id}
+        style={{
+          textAlign: "left",
+          border: "1px solid #ddd",
+          borderRadius: 12,
+          padding: 16,
+          marginBottom: 12,
+        }}
+      >
+        <strong>{a.question_text}</strong>
+        <p style={{ color: "crimson" }}>
+          ✕ Your answer: {a.selected_answer ?? "Not answered"}
+        </p>
+        <p style={{ color: "green" }}>
+          ✓ Correct answer: {a.correct_answer}
+        </p>
+      </div>
+    ))}
+</section>
         <div className="result-actions">
           <button className="try-again-btn" onClick={handleTryAgain}>
             Try Again

@@ -1,0 +1,19 @@
+button.logout-link,
+button.sidebar-logout {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  color: #777184 !important;
+  margin-top: 0 !important;
+}
+
+.sidebar-bottom,
+.quizzes-sidebar-bottom,
+.subjects-sidebar-bottom,
+.details-sidebar-bottom {
+  margin-top: 0 !important;
+}

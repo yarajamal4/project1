@@ -28,7 +28,7 @@ function Subjects() {
         setError("");
 
         const response = await fetch(
-          "project1-production-0f66f625.up.railway.app/api/subjects",
+          "https://project1-production-0f66f625.up.railway.app/api/subjects",
           {
             method: "GET",
             headers: {

@@ -28,7 +28,7 @@ function QuizAttempt() {
 
       try {
         const response = await fetch(
-          `project1-production-0f66f625.up.railway.app/api/quizzes/${id}`,
+          `https://project1-production-0f66f625.up.railway.app/api/quizzes/${id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -96,7 +96,7 @@ function QuizAttempt() {
       setError("");
 
       const response = await fetch(
-        `project1-production-0f66f625.up.railway.app/api/quizzes/${id}/submit`,
+        `https://project1-production-0f66f625.up.railway.app/api/quizzes/${id}/submit`,
         {
           method: "POST",
           headers: {
