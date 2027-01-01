@@ -1,105 +1,44 @@
-import React from "react";
-import { Link, useParams } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import Sidebar from "../components/Sidebar";
 import "./SubjectDetails.css";
 
 function SubjectDetails() {
   const { id } = useParams();
 
-  const subjects = [
-    {
-      id: 1,
-      name: "Web Programming",
-      category: "Programming",
-      description:
-        "Learn how to build modern websites using HTML, CSS, JavaScript and React.",
-      progress: 75,
-      quizzes: 8,
-      flashcards: 24,
-      icon: "💻",
-      color: "purple",
-      topics: [
-        "HTML Fundamentals",
-        "CSS Styling",
-        "JavaScript Basics",
-        "React Components",
-      ],
-    },
-    {
-      id: 2,
-      name: "Computer Science",
-      category: "Computer Science",
-      description:
-        "Explore programming concepts, computer systems and problem solving.",
-      progress: 60,
-      quizzes: 6,
-      flashcards: 18,
-      icon: "🖥️",
-      color: "blue",
-      topics: [
-        "Computer Fundamentals",
-        "Memory Organization",
-        "Computer Architecture",
-        "Operating Systems",
-      ],
-    },
-    {
-      id: 3,
-      name: "Database Systems",
-      category: "Database",
-      description:
-        "Understand database design, SQL queries and data management.",
-      progress: 45,
-      quizzes: 5,
-      flashcards: 20,
-      icon: "🗄️",
-      color: "pink",
-      topics: [
-        "Database Concepts",
-        "ER Diagrams",
-        "SQL Queries",
-        "Normalization",
-      ],
-    },
-    {
-      id: 4,
-      name: "Mobile Applications",
-      category: "Programming",
-      description:
-        "Learn the basics of designing and developing mobile applications.",
-      progress: 30,
-      quizzes: 7,
-      flashcards: 16,
-      icon: "📱",
-      color: "orange",
-      topics: ["Mobile UI Design", "Flutter Basics", "Widgets", "Navigation"],
-    },
-    {
-      id: 5,
-      name: "Machine Learning",
-      category: "Computer Science",
-      description:
-        "Discover machine learning concepts, data analysis and models.",
-      progress: 20,
-      quizzes: 4,
-      flashcards: 12,
-      icon: "🤖",
-      color: "green",
-      topics: [
-        "Introduction to ML",
-        "Data Preparation",
-        "Supervised Learning",
-        "Model Evaluation",
-      ],
-    },
-  ];
+  const navigate = useNavigate();
+  const [subject, setSubject] = useState(null);
+  const [error, setError] = useState("");
 
-  const subject = subjects.find((item) => item.id === Number(id));
+  useEffect(() => {
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    setSubject(null);
+    setError("");
+
+    fetch(
+      `https://project1-production-0f66f625.up.railway.app/api/subjects/${id}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    )
+      .then(async (response) => {
+        const body = await response.json();
+        if (response.status === 401) return navigate("/login");
+        if (!response.ok) throw new Error(body.message);
+        setSubject({ ...body, topics: body.topics || [] });
+      })
+      .catch((err) => setError(err.message || "Failed to load subject."));
+  }, [id, navigate]);
 
   if (!subject) {
     return (
       <div className="subject-not-found">
-        <h2>Subject Not Found</h2>
-        <p>The subject you are looking for does not exist.</p>
+        <h2>{error || "Loading..."}</h2>
         <Link to="/subjects">Back to My Subjects</Link>
       </div>
     );
@@ -107,42 +46,7 @@ function SubjectDetails() {
 
   return (
     <div className="subject-details-page">
-      {/* Sidebar */}
-      <aside className="details-sidebar">
-        <Link to="/" className="details-logo">
-          Quizzy<span>.</span>
-        </Link>
-
-        <p className="details-menu-label">MENU</p>
-
-        <nav className="details-nav">
-          <Link to="/dashboard" className="details-nav-link">
-            <span>▦</span> Dashboard
-          </Link>
-
-          <Link to="/subjects" className="details-nav-link active">
-            <span>📚</span> My Subjects
-          </Link>
-
-          <Link to="/quizzes" className="details-nav-link">
-            <span>✎</span> Quizzes
-          </Link>
-
-          <Link to="/flashcards" className="details-nav-link">
-            <span>▤</span> Flashcards
-          </Link>
-
-          <Link to="/progress" className="details-nav-link">
-            <span>▥</span> My Progress
-          </Link>
-        </nav>
-
-        <div className="details-sidebar-bottom">
-          <Link to="/login" className="details-nav-link logout-link">
-            <span>↪</span> Log Out
-          </Link>
-        </div>
-      </aside>
+      <Sidebar />
 
       {/* Main Content */}
       <main className="subject-details-main">

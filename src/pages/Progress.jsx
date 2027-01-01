@@ -2,7 +2,6 @@ import Sidebar from "../components/Sidebar";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./Progress.css";
-import Sidebar from "../components/Sidebar";
 
 function Progress() {
   const navigate = useNavigate();
